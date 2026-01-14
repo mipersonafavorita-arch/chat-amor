@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Chat de Amor 💖</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:linear-gradient(135deg,#ffe0ec,#e3f2fd);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+/* SELECCIÓN USUARIO */
+.selector{
+  background:white;
+  padding:30px;
+  border-radius:20px;
+  box-shadow:0 15px 40px rgba(0,0,0,.25);
+  text-align:center;
+}
+
+.selector button{
+  margin:10px;
+  padding:12px 25px;
+  border:none;
+  border-radius:20px;
+  background:#e91e63;
+  color:white;
+  font-size:16px;
+  cursor:pointer;
+}
+
+/* CHAT */
+.chat{
+  width:360px;
+  max-width:95%;
+  background:white;
+  border-radius:20px;
+  box-shadow:0 15px 40px rgba(0,0,0,.25);
+  display:none;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+.header{
+  background:#e91e63;
+  color:white;
+  padding:15px;
+  text-align:center;
+  font-weight:bold;
+  position:relative;
+}
+
+.header button{
+  position:absolute;
+  right:10px;
+  top:10px;
+  background:white;
+  color:#e91e63;
+  border:none;
+  padding:5px 10px;
+  border-radius:10px;
+  cursor:pointer;
+}
+
+.mensajes{
+  flex:1;
+  padding:15px;
+  overflow-y:auto;
+  background:#fff0f6;
+}
+
+.msg{
+  margin-bottom:10px;
+  max-width:75%;
+}
+
+.msg .nombre{
+  font-size:12px;
+  margin-bottom:3px;
+  color:#555;
+}
+
+.msg .texto{
+  padding:10px 14px;
+  border-radius:18px;
+}
+
+.yo{
+  margin-left:auto;
+  text-align:right;
+}
+
+.yo .texto{
+  background:#e91e63;
+  color:white;
+  border-bottom-right-radius:5px;
+}
+
+.ella .texto{
+  background:#ffc1d9;
+  color:#333;
+  border-bottom-left-radius:5px;
+}
+
+.input-area{
+  display:flex;
+  border-top:1px solid #ddd;
+}
+
+input{
+  flex:1;
+  border:none;
+  padding:12px;
+  font-size:15px;
+  outline:none;
+}
+
+button.enviar{
+  border:none;
+  background:#e91e63;
+  color:white;
+  padding:0 20px;
+  font-size:15px;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- SELECCIÓN -->
+<div class="selector" id="selector">
+  <h2>¿Quién eres? 💕</h2>
+  <button onclick="elegir('Yo')">Soy Yo</button>
+  <button onclick="elegir('Ella')">Soy Ella</button>
+</div>
+
+<!-- CHAT -->
+<div class="chat" id="chat">
+  <div class="header">
+    💖 Nuestro chat 💖
+    <button onclick="borrarChat()">🗑️</button>
+  </div>
+
+  <div class="mensajes" id="mensajes"></div>
+
+  <div class="input-area">
+    <input id="texto" placeholder="Escribe un mensaje…" />
+    <button class="enviar" onclick="enviar()">Enviar</button>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+/* 🔥 FIREBASE */
+const firebaseConfig = {
+  apiKey: "AIzaSyDQ07ZEy4sj3hFyH57A5upmxuonoK4JG8c",
+  authDomain: "chat-amor-14e20.firebaseapp.com",
+  databaseURL: "https://chat-amor-14e20-default-rtdb.firebaseio.com",
+  projectId: "chat-amor-14e20",
+  storageBucket: "chat-amor-14e20.firebasestorage.app",
+  messagingSenderId: "915339821602",
+  appId: "1:915339821602:web:1aca42075b1a43f921807b"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let usuario = "";
+
+/* 👤 ELEGIR USUARIO */
+function elegir(nombre){
+  usuario = nombre;
+  localStorage.setItem("usuarioChat", nombre);
+  document.getElementById("selector").style.display="none";
+  document.getElementById("chat").style.display="flex";
+}
+
+if(localStorage.getItem("usuarioChat")){
+  elegir(localStorage.getItem("usuarioChat"));
+}
+
+/* ✉️ ENVIAR */
+function enviar(){
+  const msg = texto.value.trim();
+  if(msg==="") return;
+  db.ref("chat").push({
+    user: usuario,
+    text: msg
+  });
+  texto.value="";
+}
+
+/* 📥 RECIBIR */
+db.ref("chat").on("child_added", snap=>{
+  const data = snap.val();
+
+  const cont = document.createElement("div");
+  cont.className = "msg " + (data.user === usuario ? "yo" : "ella");
+
+  cont.innerHTML = `
+    <div class="nombre">${data.user}</div>
+    <div class="texto">${data.text}</div>
+  `;
+
+  mensajes.appendChild(cont);
+  mensajes.scrollTop = mensajes.scrollHeight;
+});
+
+/* 🗑️ BORRAR */
+function borrarChat(){
+  if(confirm("¿Borrar todos los mensajes?")){
+    db.ref("chat").remove();
+    mensajes.innerHTML="";
+  }
+}
+</script>
+
+</body>
+</html>
